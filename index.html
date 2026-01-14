@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Business Master Ultimate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { primary: '#6366f1', clothing: '#3b82f6', anik: '#ec4899', success: '#10b981', danger: '#ef4444', darkbg: '#0f172a', darkcard: '#1e293b' }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { -webkit-tap-highlight-color: transparent; font-family: 'Inter', sans-serif; }
+        .progress-bar-transition { transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+        input[type="password"] { letter-spacing: 0.3em; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-darkbg text-slate-800 dark:text-slate-100 transition-colors duration-300 pb-24 min-h-screen">
+
+    <div id="pinOverlay" class="fixed inset-0 z-[100] bg-indigo-600 flex flex-col items-center justify-center p-6 transition-all duration-500">
+        <div class="bg-white/20 p-5 rounded-3xl mb-4 text-4xl text-white shadow-2xl">
+            <i id="pinIcon" class="fas fa-shield-alt"></i>
+        </div>
+        <h2 id="pinMsg" class="text-white text-xl font-black mb-2 uppercase tracking-tight text-center">Security Login</h2>
+        <p id="pinSub" class="text-indigo-100 text-xs mb-8">Enter your 4-6 digit PIN</p>
+        
+        <input type="password" id="pinDisplay" readonly class="text-center text-4xl w-full bg-transparent text-white focus:outline-none mb-10" placeholder="••••">
+        
+        <div class="grid grid-cols-3 gap-4 w-full max-w-xs">
+            <script>
+                for(let i=1; i<=9; i++) document.write(`<button onclick="pressPin('${i}')" class="h-16 rounded-2xl bg-white/10 text-white text-2xl font-bold active:bg-white/30 active:scale-95 transition-all">${i}</button>`);
+            </script>
+            <button onclick="clearPin()" class="h-16 rounded-2xl text-white/50 text-xl flex items-center justify-center active:scale-95"><i class="fas fa-backspace"></i></button>
+            <button onclick="pressPin('0')" class="h-16 rounded-2xl bg-white/10 text-white text-2xl font-bold active:bg-white/30 active:scale-95">0</button>
+            <button onclick="submitPin()" class="h-16 rounded-2xl bg-white text-indigo-600 text-2xl font-black active:scale-90 flex items-center justify-center shadow-xl"><i class="fas fa-check"></i></button>
+        </div>
+    </div>
+
+    <div id="mainApp" class="hidden opacity-0 transition-opacity duration-500">
+        
+        <header class="bg-white dark:bg-darkcard sticky top-0 z-30 shadow-md rounded-b-[2.5rem] px-6 pt-10 pb-8">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-1">Buong Pera ng Negosyo</p>
+                    <h1 id="totalAssets" class="text-4xl font-black text-slate-900 dark:text-white tracking-tight">₱0.00</h1>
+                </div>
+                <button onclick="toggleSettings()" class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 shadow-inner">
+                    <i class="fas fa-cog text-lg"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 mb-8">
+                <div class="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-2xl text-center border border-blue-100 dark:border-blue-800/30">
+                    <p class="text-[9px] font-black text-blue-500 uppercase mb-1">Cash</p>
+                    <p id="wCash" class="font-bold text-xs">₱0</p>
+                </div>
+                <div class="bg-pink-50 dark:bg-pink-900/20 p-3 rounded-2xl text-center border border-pink-100 dark:border-pink-800/30">
+                    <p class="text-[9px] font-black text-pink-500 uppercase mb-1">GCash</p>
+                    <p id="wGcash" class="font-bold text-xs">₱0</p>
+                </div>
+                <div class="bg-indigo-50 dark:bg-indigo-900/20 p-3 rounded-2xl text-center border border-indigo-100 dark:border-indigo-800/30">
+                    <p class="text-[9px] font-black text-indigo-500 uppercase mb-1">Bank</p>
+                    <p id="wBank" class="font-bold text-xs">₱0</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-3xl">
+                <div class="flex justify-between items-center text-[10px] font-black uppercase mb-2">
+                    <span class="text-slate-400">Weekly Target Progress</span>
+                    <span id="goalPct" class="text-indigo-500 text-xs">0%</span>
+                </div>
+                <div class="h-3 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+                    <div id="goalBar" class="h-full bg-slate-400 progress-bar-transition" style="width: 0%"></div>
+                </div>
+            </div>
+        </header>
+
+        <main class="px-5 mt-8">
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-white dark:bg-darkcard p-5 rounded-[2rem] shadow-sm relative border border-white dark:border-slate-800">
+                    <div id="crownCl" class="hidden absolute -top-3 -right-2 text-2xl">👑</div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase mb-1">Clothing Net</p>
+                    <p id="netCl" class="text-xl font-black">₱0.00</p>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-5 rounded-[2rem] shadow-sm relative border border-white dark:border-slate-800">
+                    <div id="crownAn" class="hidden absolute -top-3 -right-2 text-2xl">👑</div>
+                    <p class="text-[10px] font-black text-slate-400 uppercase mb-1">Anik-Anik Net</p>
+                    <p id="netAn" class="text-xl font-black">₱0.00</p>
+                </div>
+            </div>
+
+            <div class="flex gap-2 mb-6 p-1 bg-slate-200 dark:bg-slate-800 rounded-2xl">
+                <button onclick="setFilter('today')" id="tabToday" class="tab-btn flex-1 py-3 text-[10px] font-black uppercase rounded-xl transition-all bg-white dark:bg-darkcard shadow-sm">Today</button>
+                <button onclick="setFilter('week')" id="tabWeek" class="tab-btn flex-1 py-3 text-[10px] font-black uppercase rounded-xl transition-all text-slate-500">Week</button>
+                <button onclick="setFilter('month')" id="tabMonth" class="tab-btn flex-1 py-3 text-[10px] font-black uppercase rounded-xl transition-all text-slate-500">Month</button>
+            </div>
+
+            <div id="txList" class="space-y-4 pb-32"></div>
+        </main>
+
+        <button onclick="openForm()" class="fixed bottom-8 right-8 w-16 h-16 bg-indigo-600 text-white rounded-full shadow-2xl flex items-center justify-center text-2xl z-40 active:scale-90 hover:bg-indigo-500 transition-all">
+            <i class="fas fa-plus"></i>
+        </button>
+    </div>
+
+    <div id="formModal" class="fixed inset-0 z-[110] hidden">
+        <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-md" onclick="closeForm()"></div>
+        <div class="absolute bottom-0 w-full bg-white dark:bg-darkcard rounded-t-[3rem] p-8 shadow-2xl max-h-[90vh] overflow-y-auto hide-scrollbar">
+            <div class="w-12 h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full mx-auto mb-8"></div>
+            
+            <h3 id="formTitle" class="text-2xl font-black mb-6 dark:text-white">New Record</h3>
+
+            <div class="grid grid-cols-2 gap-2 mb-6">
+                <button onclick="setTxType('in')" id="t_in" class="type-btn py-3 rounded-2xl text-[10px] font-black uppercase border-2 border-emerald-500 text-emerald-500">Income</button>
+                <button onclick="setTxType('out')" id="t_out" class="type-btn py-3 rounded-2xl text-[10px] font-black uppercase border border-slate-100 text-slate-400">Expense</button>
+                <button onclick="setTxType('dep')" id="t_dep" class="type-btn py-3 rounded-2xl text-[10px] font-black uppercase border border-slate-100 text-slate-400">Deposit</button>
+                <button onclick="setTxType('wit')" id="t_wit" class="type-btn py-3 rounded-2xl text-[10px] font-black uppercase border border-slate-100 text-slate-400">Withdraw</button>
+            </div>
+
+            <div class="space-y-5">
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Business / Unit</label>
+                    <select id="iBiz" class="w-full mt-1 p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold outline-none border-none dark:text-white">
+                        <option value="Clothing">Clothing Business</option>
+                        <option value="Anik-Anik">Anik-Anik Business</option>
+                        <option value="General">General / Salary / Personal</option>
+                    </select>
+                </div>
+                
+                <div class="flex gap-3">
+                    <div class="w-1/3">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Wallet</label>
+                        <select id="iMethod" class="w-full mt-1 p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold outline-none border-none dark:text-white text-xs">
+                            <option value="Cash">Cash</option>
+                            <option value="GCash">GCash</option>
+                            <option value="Bank">Bank</option>
+                        </select>
+                    </div>
+                    <div class="w-2/3">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Amount (₱)</label>
+                        <input type="number" id="iAmt" inputmode="decimal" placeholder="0.00" class="w-full mt-1 p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-black text-lg outline-none border-none dark:text-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Remarks</label>
+                    <input type="text" id="iRem" placeholder="Ano ito? (e.g. Sold Jeans, Salary)" class="w-full mt-1 p-4 bg-slate-50 dark:bg-slate-800 rounded-2xl font-bold outline-none border-none dark:text-white">
+                </div>
+
+                <div class="flex gap-4 pt-6">
+                    <button onclick="closeForm()" class="flex-1 py-4 font-black text-slate-400 uppercase text-xs">Cancel</button>
+                    <button onclick="submitData()" class="flex-[2] py-4 bg-indigo-600 text-white rounded-2xl font-black uppercase text-xs shadow-lg shadow-indigo-200 dark:shadow-none">Save Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsPanel" class="fixed inset-0 z-[120] hidden">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="toggleSettings()"></div>
+        <div class="absolute right-0 top-0 h-full w-4/5 max-w-sm bg-white dark:bg-darkcard p-8 shadow-2xl overflow-y-auto">
+            <h2 class="text-3xl font-black mb-10 dark:text-white tracking-tight">Settings</h2>
+
+            <div class="space-y-8">
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase">Weekly Sales Target (₱)</label>
+                    <input type="number" id="sGoal" onchange="saveConfig()" class="w-full mt-2 p-4 bg-slate-100 dark:bg-slate-800 rounded-2xl font-black outline-none border-none dark:text-white">
+                </div>
+
+                <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl">
+                    <span class="font-black text-xs uppercase text-slate-500">Dark Mode</span>
+                    <button onclick="toggleTheme()" id="tBtn" class="w-12 h-6 bg-slate-200 rounded-full p-1 transition-colors">
+                        <div id="tKnob" class="w-4 h-4 bg-white rounded-full transition-transform"></div>
+                    </button>
+                </div>
+
+                <div class="space-y-3 pt-6 border-t border-slate-100 dark:border-slate-800">
+                    <button onclick="initChangePin()" class="w-full p-4 bg-slate-100 text-slate-600 rounded-2xl text-[10px] font-black uppercase text-left"><i class="fas fa-key mr-3 text-indigo-500"></i>Change Security PIN</button>
+                    <button onclick="archiveData()" class="w-full p-4 bg-emerald-50 text-emerald-600 rounded-2xl text-[10px] font-black uppercase text-left"><i class="fas fa-file-excel mr-3"></i>Archive & Download CSV</button>
+                    <button onclick="exportJSON()" class="w-full p-4 bg-blue-50 text-blue-600 rounded-2xl text-[10px] font-black uppercase text-left"><i class="fas fa-cloud-download-alt mr-3"></i>Backup (Export JSON)</button>
+                    <div class="relative">
+                        <button class="w-full p-4 bg-slate-50 text-slate-500 rounded-2xl text-[10px] font-black uppercase text-left"><i class="fas fa-cloud-upload-alt mr-3"></i>Restore (Import JSON)</button>
+                        <input type="file" onchange="importJSON(this)" class="absolute inset-0 opacity-0 w-full h-full">
+                    </div>
+                    <button onclick="viewLogs()" class="w-full p-4 bg-slate-50 text-slate-400 rounded-2xl text-[10px] font-black uppercase text-left"><i class="fas fa-history mr-3"></i>Activity Logs</button>
+                    <button onclick="resetApp()" class="w-full p-4 bg-red-50 text-red-500 rounded-2xl text-[10px] font-black uppercase text-left"><i class="fas fa-trash-alt mr-3"></i>Format System</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="logsModal" class="fixed inset-0 z-[150] hidden bg-white dark:bg-darkcard p-8 overflow-y-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h2 class="text-2xl font-black dark:text-white">Activity Logs</h2>
+            <button onclick="viewLogs()" class="text-3xl text-slate-300">&times;</button>
+        </div>
+        <div id="logsContainer" class="space-y-4 font-mono text-[10px] text-slate-500"></div>
+    </div>
+
+    <script>
+        // --- GLOBAL DATA ---
+        let DB = {
+            entries: [],
+            logs: [],
+            config: { pin: null, goal: 5000, dark: false }
+        };
+        let cType = 'in'; // Global current type
+        let cFilter = 'today';
+        let pinStep = 'login'; // 'login', 'setup', 'retype', 'change'
+        let tempPin = '';
+        let pinBuffer = '';
+
+        // --- INIT ---
+        window.onload = function() {
+            const saved = localStorage.getItem('biz_ultimate_db');
+            if(saved) DB = JSON.parse(saved);
+            
+            if(DB.config.dark) { document.documentElement.classList.add('dark'); updateThemeUI(true); }
+            document.getElementById('sGoal').value = DB.config.goal;
+
+            // PIN Step Logic
+            if(!DB.config.pin) {
+                pinStep = 'setup';
+                updatePinMsg("Set Your PIN", "Create a 4-6 digit security PIN");
+            } else if(sessionStorage.getItem('isAuth') === 'true') {
+                unlockApp();
+            } else {
+                pinStep = 'login';
+                updatePinMsg("Security Login", "Enter your PIN to continue");
+            }
+        };
+
+        // --- PIN SYSTEM ---
+        function pressPin(n) { if(pinBuffer.length < 6) { pinBuffer += n; updatePinDisplay(); } }
+        function clearPin() { pinBuffer = ''; updatePinDisplay(); }
+        function updatePinDisplay() { document.getElementById('pinDisplay').value = "•".repeat(pinBuffer.length); }
+        function updatePinMsg(main, sub) {
+            document.getElementById('pinMsg').innerText = main;
+            document.getElementById('pinSub').innerText = sub;
+        }
+
+        function submitPin() {
+            if(pinBuffer.length < 4) return alert("Min 4 digits");
+
+            if(pinStep === 'setup' || pinStep === 'change') {
+                tempPin = pinBuffer;
+                pinStep = 'retype';
+                clearPin();
+                updatePinMsg("Re-type PIN", "Confirm your new PIN");
+            } 
+            else if(pinStep === 'retype') {
+                if(pinBuffer === tempPin) {
+                    DB.config.pin = pinBuffer;
+                    saveDB();
+                    log("PIN updated/set");
+                    alert("PIN Saved Successfully!");
+                    pinStep = 'login';
+                    clearPin();
+                    updatePinMsg("Security Login", "Enter your PIN to continue");
+                } else {
+                    alert("PIN did not match! Start over.");
+                    pinStep = (DB.config.pin) ? 'login' : 'setup';
+                    clearPin();
+                    updatePinMsg("Start Over", "PIN mismatch");
+                }
+            }
+            else if(pinStep === 'login') {
+                if(pinBuffer === DB.config.pin) {
+                    sessionStorage.setItem('isAuth', 'true');
+                    unlockApp();
+                } else {
+                    alert("Wrong PIN");
+                    clearPin();
+                }
+            }
+        }
+
+        function unlockApp() {
+            const overlay = document.getElementById('pinOverlay');
+            overlay.classList.add('opacity-0', 'scale-110');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                const app = document.getElementById('mainApp');
+                app.classList.remove('hidden');
+                setTimeout(() => app.classList.add('opacity-100'), 50);
+                updateUI();
+            }, 500);
+        }
+
+        // --- CORE LOGIC ---
+        function saveDB() { localStorage.setItem('biz_ultimate_db', JSON.stringify(DB)); updateUI(); }
+        function log(msg) { DB.logs.unshift(`[${new Date().toLocaleString()}] ${msg}`); }
+
+        function setTxType(t) {
+            cType = t;
+            document.querySelectorAll('.type-btn').forEach(b => {
+                b.className = "type-btn py-3 rounded-2xl text-[10px] font-black uppercase border border-slate-100 text-slate-400";
+            });
+            const active = document.getElementById('t_' + t);
+            const isPos = (t === 'in' || t === 'dep');
+            active.className = `type-btn py-3 rounded-2xl text-[10px] font-black uppercase border-2 ${isPos?'border-emerald-500 text-emerald-500':'border-rose-500 text-rose-500'}`;
+        }
+
+        function submitData() {
+            const amt = parseFloat(document.getElementById('iAmt').value);
+            if(!amt) return alert("Ilagay ang halaga");
+            
+            const entry = {
+                id: Date.now(),
+                date: new Date().toISOString(),
+                type: cType,
+                biz: document.getElementById('iBiz').value,
+                method: document.getElementById('iMethod').value,
+                amt: amt,
+                rem: document.getElementById('iRem').value
+            };
+
+            DB.entries.unshift(entry);
+            log(`Added ${cType}: ₱${amt} (${entry.biz})`);
+            saveDB();
+            closeForm();
+        }
+
+        function updateUI() {
+            let wallets = { Cash: 0, GCash: 0, Bank: 0 };
+            let profit = { Clothing: 0, "Anik-Anik": 0 };
+            let weeklySales = 0;
+            const now = new Date();
+
+            // All-time Calc for Wallets
+            DB.entries.forEach(e => {
+                let walletEff = (e.type === 'in' || e.type === 'dep') ? e.amt : -e.amt;
+                wallets[e.method] += walletEff;
+                
+                // Weekly Goal Calc
+                if(e.type === 'in' && (now - new Date(e.date)) / 86400000 <= 7) weeklySales += e.amt;
+            });
+
+            // Filtered List Calc
+            const filtered = DB.entries.filter(e => {
+                const d = new Date(e.date);
+                if(e.type === 'in' || e.type === 'out') {
+                    let netEff = e.type === 'in' ? e.amt : -e.amt;
+                    if(e.biz === 'Clothing') profit.Clothing += netEff;
+                    if(e.biz === 'Anik-Anik') profit['Anik-Anik'] += netEff;
+                }
+                if(cFilter === 'today') return d.toDateString() === now.toDateString();
+                if(cFilter === 'week') return (now - d) / 86400000 <= 7;
+                if(cFilter === 'month') return d.getMonth() === now.getMonth();
+                return true;
+            });
+
+            // Update Header
+            document.getElementById('totalAssets').innerText = fM(wallets.Cash + wallets.GCash + wallets.Bank);
+            document.getElementById('wCash').innerText = fM(wallets.Cash);
+            document.getElementById('wGcash').innerText = fM(wallets.GCash);
+            document.getElementById('wBank').innerText = fM(wallets.Bank);
+            document.getElementById('netCl').innerText = fM(profit.Clothing);
+            document.getElementById('netAn').innerText = fM(profit['Anik-Anik']);
+
+            // Goal Progress
+            const goal = DB.config.goal || 1;
+            const pct = Math.min((weeklySales / goal) * 100, 100);
+            document.getElementById('goalBar').style.width = pct + '%';
+            document.getElementById('goalPct').innerText = Math.round(pct) + '%';
+            document.getElementById('goalBar').className = `h-full progress-bar-transition ${pct < 40 ? 'bg-slate-400' : (pct < 100 ? 'bg-indigo-400' : 'bg-emerald-500')}`;
+
+            // Winner Badges
+            document.getElementById('crownCl').classList.toggle('hidden', profit.Clothing <= profit['Anik-Anik'] || profit.Clothing <= 0);
+            document.getElementById('crownAn').classList.toggle('hidden', profit['Anik-Anik'] <= profit.Clothing || profit['Anik-Anik'] <= 0);
+
+            // Render List
+            const list = document.getElementById('txList');
+            list.innerHTML = filtered.length ? filtered.map(e => `
+                <div class="bg-white dark:bg-darkcard p-5 rounded-[2.5rem] shadow-sm flex items-center justify-between border border-slate-50 dark:border-slate-800">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-slate-50 dark:bg-slate-800 text-slate-400">
+                            <i class="fas ${e.type === 'dep' ? 'fa-piggy-bank' : (e.type === 'wit' ? 'fa-hand-holding-usd' : (e.biz === 'Clothing' ? 'fa-tshirt' : 'fa-box'))}"></i>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-black text-indigo-500 uppercase">${e.method} • ${e.type.toUpperCase()}</p>
+                            <p class="font-bold text-sm dark:text-white line-clamp-1">${e.rem || e.biz}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-black ${e.type === 'in' || e.type === 'dep' ? 'text-emerald-500' : 'text-rose-500'}">${e.type === 'in' || e.type === 'dep' ? '+' : '-'}₱${e.amt.toLocaleString()}</p>
+                        <button onclick="delEntry(${e.id})" class="text-[9px] font-black text-slate-300 uppercase">Delete</button>
+                    </div>
+                </div>
+            `).join('') : '<div class="text-center py-20 opacity-20"><i class="fas fa-folder-open text-4xl mb-4"></i><p class="font-black uppercase text-xs">Walang records</p></div>';
+        }
+
+        // --- UTILS ---
+        function fM(n) { return '₱' + n.toLocaleString(); }
+        function openForm() { document.getElementById('formModal').classList.remove('hidden'); setTxType('in'); }
+        function closeForm() { document.getElementById('formModal').classList.add('hidden'); }
+        function toggleSettings() { document.getElementById('settingsPanel').classList.toggle('hidden'); }
+        function setFilter(f) {
+            cFilter = f;
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.className = "tab-btn flex-1 py-3 text-[10px] font-black uppercase rounded-xl transition-all text-slate-500";
+            });
+            document.getElementById('tab' + f.charAt(0).toUpperCase() + f.slice(1)).className = "tab-btn flex-1 py-3 text-[10px] font-black uppercase rounded-xl transition-all bg-white dark:bg-darkcard shadow-sm text-indigo-600";
+            updateUI();
+        }
+
+        function toggleTheme() {
+            DB.config.dark = !DB.config.dark;
+            document.documentElement.classList.toggle('dark');
+            updateThemeUI(DB.config.dark);
+            saveDB();
+        }
+        function updateThemeUI(isDark) {
+            document.getElementById('tKnob').style.transform = isDark ? "translateX(24px)" : "translateX(0)";
+            document.getElementById('tBtn').style.backgroundColor = isDark ? "#6366f1" : "#e2e8f0";
+        }
+
+        function initChangePin() {
+            if(!confirm("Change PIN?")) return;
+            toggleSettings();
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('pinOverlay').classList.remove('hidden', 'opacity-0');
+            pinStep = 'change';
+            clearPin();
+            updatePinMsg("Change PIN", "Enter your new PIN");
+        }
+
+        function archiveData() {
+            if(!confirm("Download Excel (.csv) and clear history?")) return;
+            let csv = "Date,Type,Biz,Wallet,Amount,Remarks\n";
+            DB.entries.forEach(e => csv += `${new Date(e.date).toLocaleString()},${e.type},${e.biz},${e.method},${e.amt},"${e.rem}"\n`);
+            const blob = new Blob([csv], {type:'text/csv'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `Archive_${new Date().toLocaleDateString()}.csv`;
+            a.click();
+            DB.entries = []; log("Data Archived"); saveDB(); alert("Archive Saved!");
+        }
+
+        function delEntry(id) { if(confirm("Burahin ito?")) { DB.entries = DB.entries.filter(e => e.id !== id); log(`Deleted Record ${id}`); saveDB(); } }
+        function saveConfig() { DB.config.goal = parseFloat(document.getElementById('sGoal').value); saveDB(); }
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(DB)], {type:'application/json'});
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = "business_master_backup.json";
+            a.click();
+        }
+        function importJSON(input) {
+            const reader = new FileReader();
+            reader.onload = (e) => { 
+                DB = JSON.parse(e.target.result); 
+                saveDB(); 
+                alert("Restored! Refreshing..."); 
+                location.reload(); 
+            };
+            reader.readAsText(input.files[0]);
+        }
+        function viewLogs() {
+            const modal = document.getElementById('logsModal');
+            modal.classList.toggle('hidden');
+            document.getElementById('logsContainer').innerHTML = DB.logs.map(l => `<div>${l}</div>`).join('');
+        }
+        function resetApp() { if(confirm("REALLY RESET EVERYTHING?")) { localStorage.clear(); sessionStorage.clear(); location.reload(); } }
+    </script>
+</body>
+</html>
